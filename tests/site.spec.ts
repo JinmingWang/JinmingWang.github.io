@@ -171,10 +171,10 @@ test('all demos reopen without duplicate controls or errors', async ({ page }) =
     page.on('pageerror', (error) => browser_errors.push(error.message));
     await page.goto('/#demos');
     for (let cycle = 0; cycle < 2; cycle++) {
-        for (let demo_index = 0; demo_index < 5; demo_index++) {
+        for (let demo_index = 0; demo_index < demos.sections.length; demo_index++) {
             const header = page.locator('.demo-section .section-header').nth(demo_index);
             await header.click();
-            await expect(page.locator('.demo-mount button')).toHaveCount([1, 1, 4, 2, 9][demo_index]);
+            await expect(page.locator('.demo-mount button')).toHaveCount([1, 1, 4, 2, 9, 2][demo_index]);
             await expect(page.locator('canvas')).toHaveCount(1);
             await header.click();
             await expect(page.locator('canvas')).toHaveCount(0);
@@ -285,4 +285,59 @@ test('urban images load on demand, survive rapid switches, and wrap through all 
     }
     expect(requested_batches).toHaveLength(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('forest fire replay preserves the recording and step across languages', async ({ page }) => {
+    await openDemo(page, 5);
+    const slider = page.getByRole('slider');
+    const counts = page.locator('.forest-states dd');
+    await expect(counts).toHaveText(['1,249', '1', '0']);
+    await slider.fill('30');
+    await expect(counts).toHaveText(['863', '139', '248']);
+    await page.getByRole('button', { name: '中文', exact: true }).click();
+    await expect(slider).toHaveValue('30');
+    await expect(page.getByText('火势蔓延', { exact: true })).toBeVisible();
+    await slider.fill('65');
+    await page.getByRole('button', { name: '播放', exact: true }).click();
+    await expect(slider).toHaveValue('66');
+    await expect(page.getByText('火已熄灭')).toBeVisible();
+    await page.getByRole('button', { name: '播放', exact: true }).click();
+    await page.getByRole('button', { name: '暂停', exact: true }).click();
+    await page.getByRole('button', { name: '重新开始', exact: true }).click();
+    await expect(slider).toHaveValue('0');
+    await expect(counts).toHaveText(['1,249', '1', '0']);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(slider).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('forest playground uses the shared demo width and stacking breakpoint', async ({ page }) => {
+    await openDemo(page, 5);
+    for (const width of [1600, 1201, 1200, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const description = (await page.locator('.demo-explanation').boundingBox())!;
+        const replay = (await page.locator('.forest-replay').boundingBox())!;
+        const map = (await page.locator('.forest-map canvas').boundingBox())!;
+        if (width > 1200) {
+            expect(replay.x).toBeGreaterThan(description.x + description.width);
+            expect(replay.y).toBeCloseTo(description.y);
+        } else {
+            expect(replay.y).toBeGreaterThan(description.y + description.height);
+        }
+        const expected_width = width > 1200 ? 350 : Math.min(350, description.width);
+        expect(replay.width).toBeCloseTo(expected_width);
+        expect(map.width).toBeCloseTo(replay.width);
+    }
+});
+
+test('JimmyTorch project links to its repository in both languages', async ({ page }) => {
+    await page.goto('/#experiences');
+    await page.getByRole('button', { name: /JimmyTorch/ }).click();
+    const repository = 'https://github.com/JinmingWang/JimmyTorch';
+    for (const [language, link_label] of [['English', 'View on GitHub'], ['中文', '查看 GitHub 仓库']]) {
+        await page.getByRole('button', { name: language, exact: true }).click();
+        const link = page.getByRole('link', { name: link_label, exact: true });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', repository);
+    }
 });

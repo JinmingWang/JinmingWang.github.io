@@ -58,6 +58,17 @@
         "zh": "强化学习（RL）是一种机器学习范式，智能体通过与环境交互来学习做出决策。与依赖标注数据的监督学习不同，强化学习智能体通过试错学习，根据其行为获得奖励或惩罚。目标是学习一个策略，使长期累积奖励最大化。强化学习在游戏对弈（AlphaGo、Dota 2）、机器人、自动驾驶和资源优化方面取得了显著成功。关键算法包括 Q-Learning、SARSA、策略梯度和 Actor-Critic 方法。本演示在网格世界中可视化 Q-Learning：智能体学习从起点导航到目标，同时避开陷阱。观察智能体起初随机探索，然后随着 Q 值（状态-动作值）通过经验更新，逐渐收敛到最优路径。"
       },
       "demoScript": "demos/reinforcement-learning-gridworld.js"
+    },
+    {
+      "title": {
+        "en": "High Performance Simulation",
+        "zh": "高性能仿真"
+      },
+      "explanation": {
+        "en": "A forest fire simulation updates each tree at every time step. OpenMP threads can share the work of checking which trees catch fire within one process. MPI can distribute independent fire simulations across processes on several machines and collect their results. This replay follows one recorded fire through a forest of 1,250 trees.",
+        "zh": "森林火灾仿真在每个时间步更新每棵树的状态。在同一进程内，多个 OpenMP 线程可以分工判断哪些树会起火。MPI 可以把多次独立仿真分配给不同机器上的进程，再汇总结果。这里回放的是其中一次火势蔓延的过程，森林中共有 1,250 棵树。"
+      },
+      "demoScript": "demos/high-performance-simulation.js"
     }
   ]
 }

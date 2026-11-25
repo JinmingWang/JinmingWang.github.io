@@ -4,7 +4,7 @@ export type ChapterId = 'about' | 'experiences' | 'demos' | 'publications' | 'co
 export interface Profile { name: LocalizedText; profilePicture: string }
 export interface About { title: LocalizedText; sections: { title: LocalizedText; content: LocalizedText }[] }
 export interface ExperienceItem { title: LocalizedText; meta: LocalizedText; description: LocalizedText }
-export interface Project extends ExperienceItem { contributions: LocalizedText; outcomes: LocalizedText }
+export interface Project extends ExperienceItem { repository?: string; contributions: LocalizedText; outcomes: LocalizedText }
 export interface Experiences { title: LocalizedText; sections: { title: LocalizedText; items?: ExperienceItem[]; projects?: Project[] }[] }
 export interface Publication { title: LocalizedText; url: string; meta: LocalizedText; image: string; abstract: LocalizedText }
 export interface Publications { title: LocalizedText; publications: Publication[] }

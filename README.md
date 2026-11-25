@@ -1,6 +1,6 @@
 # Jinming Wang's personal website
 
-A Vue 3 + TypeScript website built with Vite and hosted on GitHub Pages. The dark theme, English/Chinese content, publications, and five interactive demonstrations are retained. Notes and blogging are not part of this migration.
+A Vue 3 + TypeScript website built with Vite and hosted on GitHub Pages. The dark theme, English/Chinese content, publications, and six interactive demonstrations are available. Notes and blogging are not part of this migration.
 
 ## Local development
 

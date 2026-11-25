@@ -17,7 +17,7 @@ const emails = [contact['email 1'], contact['email 2'], contact['email 3']];
     <CollapsibleSection v-for="section in experiences.sections" :key="section.title.en" :title="section.title[language]">
       <div v-for="item in section.items" :key="item.title.en" class="experience-item"><h3>{{ item.title[language] }}</h3><p class="experience-meta">{{ item.meta[language] }}</p><p>{{ item.description[language] }}</p></div>
       <CollapsibleSection v-for="project in section.projects" :key="project.title.en" :title="project.title[language]" nested :initially_open="false">
-        <p class="project-meta">{{ project.meta[language] }}</p>
+        <p class="project-meta">{{ project.meta[language] }}<template v-if="project.repository"> · <a :href="project.repository" target="_blank" rel="noopener noreferrer">{{ language === 'en' ? 'View on GitHub' : '查看 GitHub 仓库' }}</a></template></p>
         <p><strong>{{ language === 'en' ? 'Description:' : '描述：' }}</strong> {{ project.description[language] }}</p>
         <p><strong>{{ language === 'en' ? 'My Contributions:' : '我的贡献：' }}</strong> {{ project.contributions[language] }}</p>
         <p><strong>{{ language === 'en' ? 'Outcomes:' : '成果：' }}</strong> {{ project.outcomes[language] }}</p>

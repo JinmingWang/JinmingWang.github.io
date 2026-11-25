@@ -62,6 +62,20 @@
       "items": [
         {
           "title": {
+            "en": "Teaching Assistant for High-Performance Computing",
+            "zh": "高性能计算课程助教"
+          },
+          "meta": {
+            "en": "University of Exeter, UK | 2024 - 2027",
+            "zh": "埃克塞特大学，英国 | 2024 - 2027"
+          },
+          "description": {
+            "en": "I teach workshops for undergraduate and master’s students and answer their questions. I also design and mark coursework.",
+            "zh": "我为本科生和硕士生讲授上机实践课，解答学生的问题，并设计和批改课程作业。"
+          }
+        },
+        {
+          "title": {
             "en": "Computer Vision AI Algorithm Engineer",
             "zh": "计算机视觉AI算法工程师"
           },
@@ -172,8 +186,8 @@
         },
         {
           "title": {
-            "en": "Personal Deep Learning Training and Experimentation Framework",
-            "zh": "个人深度学习训练及实验框架"
+            "en": "JimmyTorch — A PyTorch Framework for Research Experiments",
+            "zh": "JimmyTorch · 面向科研实验的 PyTorch 框架"
           },
           "meta": {
             "en": "Personal Project | 2026",
@@ -184,13 +198,14 @@
             "zh": "为了简化从想法到实现的流程，并方便进行科研实验，我开发了一个基于PyTorch的框架，用于更方便快捷地进行数据集定义、模型搭建、训练参数调整、大量的实验。"
           },
           "contributions": {
-            "en": "The framework code is in JimmyTorch. It enables easy implementation of dataset classes providing diverse data types, combining with torch lightning-style model definitions, supporting torch.compile and mixed precision training. The training code has extremely high reusability. I also provided a SKILL to enable LLM Agents to easily use this framework.",
-            "zh": "该框架的代码在<a href='https://github.com/JinmingWang/JimmyTorch' target='_blank'>JimmyTorch</a>。使用它，我可以很轻松地实现能够提供非常多种数据的数据集类，结合类似torch lightening的模型定义，支持torch.compile和混合精度训练。训练部分的代码具有极高的复用性。我还提供了一个SKILL，用于让LLM Agents也能轻松地使用这个框架。"
+            "en": "I built dataset and model interfaces so I can reuse the same training loop across experiments. The trainer supports mixed precision and torch.compile. I also wrote a skill for coding agents that use the framework.",
+            "zh": "我设计了数据集和模型接口，让不同实验可以复用同一套训练流程。训练器支持混合精度训练和 torch.compile。我还为编程智能体编写了使用该框架的技能指南。"
           },
           "outcomes": {
             "en": "3-4 of my research projects all use this framework, proving its versatility and convenience.",
             "zh": "我的3到4个科研项目均使用了该框架，这证明了该框架的泛用性以及便利性。"
-          }
+          },
+          "repository": "https://github.com/JinmingWang/JimmyTorch"
         },
         {
           "title": {

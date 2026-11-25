@@ -613,7 +613,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-yellow);
 .nav-block.active-nav { border-color: var(--accent-blue); }
 .about-paragraph + .about-paragraph { margin-top: 1em; }
 .publication-item .section-header { color: var(--text-primary); }
-.publication-meta a { color: var(--accent-blue); }
+.publication-meta a, .project-meta a { color: var(--accent-blue); }
 .main-content { overflow-wrap: anywhere; }
 .demo-mount { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .demo-canvas { max-width: 100%; height: auto; touch-action: none; }

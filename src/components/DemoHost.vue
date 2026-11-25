@@ -7,6 +7,7 @@ const has_error = ref(false);
 let demo_instance: DemoInstance | undefined;
 let is_disposed = false;
 const demo_loaders: Record<string, () => Promise<DemoModule>> = {
+  'demos/high-performance-simulation.js': () => import('../demos/high-performance-simulation'),
   'demos/data-science-classification.js': () => import('../demos/data-science-classification'),
   'demos/generative-ai-diffusion.js': () => import('../demos/generative-ai-diffusion'),
   'demos/urban-computing.js': () => import('../demos/urban-computing'),
