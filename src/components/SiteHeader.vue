@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
-import { Check, ChevronDown, CodeXml, Gamepad2, Heart, Notebook, Palette, Terminal } from '@lucide/vue';
+import { Check, ChevronDown, CodeXml, Gamepad2, Heart, Maximize2, Notebook, Palette, Terminal, X } from '@lucide/vue';
 import { profile, about, experiences, demos, publications, contact } from '../content';
 import type { ChapterId, Language } from '../types';
 
-defineProps<{ language: Language; active_chapter: ChapterId }>();
+const props = defineProps<{ language: Language; active_chapter: ChapterId }>();
 defineEmits<{ language: [language: Language] }>();
+const portrait = ref<HTMLDialogElement>();
+const enlarge_label = computed(() => props.language === 'en' ? 'Enlarge profile photo' : '放大头像');
 const nav_items = [
   { id: 'about', title: about.title, short: 'About' },
   { id: 'experiences', title: experiences.title, short: 'Work' },
@@ -58,10 +60,14 @@ onBeforeUnmount(() => {
 <template>
   <header class="site-header">
     <div class="wrap header-contents">
-      <a href="#about" class="profile">
-        <img :src="profile.profilePicture" width="44" height="44" alt="">
-        <span>{{ profile.name[language] }}</span>
-      </a>
+      <div class="profile">
+        <button class="profile-photo" type="button" aria-haspopup="dialog" :aria-label="enlarge_label"
+                :title="enlarge_label" @click="portrait?.showModal()">
+          <img :src="profile.profilePicture" width="56" height="56" alt="">
+          <Maximize2 :size="19" aria-hidden="true"/>
+        </button>
+        <a href="#about">{{ profile.name[language] }}</a>
+      </div>
       <nav :aria-label="language === 'en' ? 'Main navigation' : '主导航'">
         <a v-for="item in nav_items" :key="item.id" :href="'#' + item.id"
            :aria-label="item.title[language]" :aria-current="active_chapter === item.id ? 'page' : undefined">
@@ -94,4 +100,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </header>
+  <dialog ref="portrait" class="figure-viewer portrait-viewer" :aria-label="profile.name[language]"
+          @keydown.esc.stop @click.self="portrait?.close()">
+    <button type="button" autofocus :aria-label="language === 'en' ? 'Close' : '关闭'" @click="portrait?.close()"><X/></button>
+    <img :src="profile.profilePicture" :alt="profile.name[language]">
+  </dialog>
 </template>

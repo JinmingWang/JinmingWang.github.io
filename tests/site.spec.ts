@@ -452,6 +452,42 @@ test('narrow navigation fits in both languages with each theme', async ({ page }
     }
 });
 
+test('profile photo fits the viewport without navigating or collapsing the current chapter', async ({ page }) => {
+    for (const [language, width, height] of [['en', 1440, 900], ['zh', 320, 568]] as const) {
+        await page.setViewportSize({ width, height });
+        await page.goto('/#publications');
+        await page.locator(`.language-selector [lang="${language}"]`).click();
+        const paper = page.locator('.publication-item').first();
+        await paper.getByRole('button', { name: language === 'en' ? 'Abstract' : '摘要' }).click();
+        const avatar = page.getByRole('button', { name: language === 'en' ? 'Enlarge profile photo' : '放大头像' });
+        await avatar.click();
+        const viewer = page.getByRole('dialog');
+        const image = viewer.locator('img');
+        await expect(image).toHaveAttribute('src', profile.profilePicture);
+        await expect(image).toBeInViewport({ ratio: 0.99 });
+        const size = await image.evaluate(async (img: HTMLImageElement) => {
+            await img.decode();
+            return { width: img.width, ratio: img.width / img.height, original: img.naturalWidth / img.naturalHeight };
+        });
+        expect(size.width).toBeGreaterThan(Math.min(400, width * .7));
+        expect(size.ratio).toBeCloseTo(size.original, 2);
+        const close = viewer.getByRole('button', { name: language === 'en' ? 'Close' : '关闭' });
+        await expect(close).toBeVisible();
+        if (language === 'en') await page.keyboard.press('Escape');
+        else await close.click();
+        await expect(viewer).toBeHidden();
+        await expect(avatar).toBeFocused();
+        await avatar.press('Enter');
+        await expect(viewer).toBeVisible();
+        await page.mouse.click(2, 2);
+        await expect(viewer).toBeHidden();
+        await expect(page).toHaveURL('/#publications');
+        await expect(paper.locator('.publication-abstract')).toBeVisible();
+        await page.getByRole('link', { name: profile.name[language], exact: true }).click();
+        await expectAbout(page, language);
+    }
+});
+
 test('paper figures enlarge independently of abstracts and preserve the reader’s position', async ({ page }) => {
     await page.goto('/#publications');
     const paper = page.locator('.publication-item').first();
