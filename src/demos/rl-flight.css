@@ -1,0 +1,48 @@
+.lab-tools.rl-flight .demo-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+    touch-action: none;
+}
+.rl-flight #rl-hint {
+    font-size: .82rem;
+    color: var(--muted);
+    margin-top: -.25rem;
+}
+.rl-flight .lab-actions {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+}
+#rl-stats {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .3rem 1rem;
+    font-size: .82rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+#rl-score {
+    color: var(--text);
+    font-weight: 650;
+    font-size: .9rem;
+}
+#rl-steps, #rl-batch {
+    justify-self: end;
+    font-family: var(--mono);
+    min-width: 14ch;
+    text-align: end;
+}
+#rl-stats svg {
+    display: block;
+    margin-inline: 3px;
+    height: clamp(2rem, 10cqw, 2.75rem);
+    width: calc(100% - 6px);
+    color: var(--accent);
+    overflow: visible;
+}
+@container (width < 280px) {
+    #rl-stats { font-size: .75rem; column-gap: .25rem; }
+    #rl-score { font-size: .8rem; }
+}

@@ -1,0 +1,33 @@
+.urban-view { position: relative; isolation: isolate; }
+.urban .urban-view .demo-canvas { cursor: zoom-in; touch-action: none; }
+.urban-view .demo-canvas:active { cursor: none; }
+.urban-view:not(.loaded) canvas { opacity: .5; }
+.urban-view.loaded::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    background: linear-gradient(to right, transparent 0%, #68f3e342 20%, transparent 20.5%, #1e1e1e 25%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    opacity: 0;
+    animation: map-sweep .4s ease-out;
+}
+@keyframes map-sweep {
+    from { background-position: 50% 50%; opacity: .9; }
+    to { background-position: -100% 50%; opacity: 0; }
+}
+.urban .lab-actions button { white-space: nowrap; }
+.urban .lab-actions .urban-previous { min-width: 2.4rem; }
+.urban-previous::before, .urban .primary::after {
+    content: '';
+    display: inline-block;
+    width: .55em;
+    height: .55em;
+    margin-left: .25em;
+    border: solid currentColor;
+    border-width: .13em .13em 0 0;
+    transform: rotate(-135deg);
+}
+.urban .primary::after { transform: rotate(45deg); margin: 0 .25em 0 .5em; }

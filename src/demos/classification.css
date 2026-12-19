@@ -1,0 +1,20 @@
+.classifier .demo-canvas { cursor: crosshair; }
+.classifier .lab-mode { align-items: center; gap: .5rem; }
+.classifier .lab-mode span { color: var(--muted); font-size: .8125rem; margin-right: auto; }
+.classifier .lab-mode button::before {
+    content: '';
+    display: inline-block;
+    width: .8em;
+    height: .8em;
+    margin-right: .5em;
+    vertical-align: -.025em;
+    background: #60ebd4;
+    border: 1px solid #277b74;
+    border-radius: 50%;
+}
+.classifier .lab-mode .class-cross::before {
+    background: #f6874c;
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(0 18%,18% 0,50% 32%,82% 0,100% 18%,68% 50%,100% 82%,82% 100%,50% 68%,18% 100%,0 82%,32% 50%);
+}

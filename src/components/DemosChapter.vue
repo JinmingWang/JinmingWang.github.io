@@ -1,21 +1,50 @@
 <script setup lang="ts">
-import { ref, inject, watch } from 'vue';
+import { computed, inject, nextTick, ref, watch } from 'vue';
+import { ArrowLeft, ChevronLeft, ChevronRight, MousePointerClick } from '@lucide/vue';
 import { demos } from '../content';
-import type { Language } from '../types';
-import DemoHost from './DemoHost.vue';
-defineProps<{ language: Language }>();
 import { collapse_key } from '../navigation';
-const collapse_version = inject(collapse_key, ref(0));
-const active_demo = ref<number | null>(null);
-watch(collapse_version, () => { active_demo.value = null; });
+import type { Language, DemoSection } from '../types';
+import DemoHost from './DemoHost.vue';
+import DemoGallery from './DemoGallery.vue';
+
+const props = defineProps<{ language: Language; active?: DemoSection }>();
+const entries = demos.sections;
+const index = computed(() => props.active ? entries.indexOf(props.active) : -1);
+const panel = ref<HTMLElement>();
+function adjacent(offset: number) {
+  return '#demos/' + entries[(index.value + offset + entries.length) % entries.length].id;
+}
+watch(inject(collapse_key, ref(0)), () => { if (props.active) location.hash = 'demos'; });
+watch(() => props.active, async (current, last) => {
+  await nextTick();
+  const destination = current ? panel.value : document.getElementById('open-' + last?.id);
+  destination?.focus({ preventScroll: !!current });
+});
 </script>
+
 <template>
-  <h1 class="chapter-title">{{ demos.title[language] }}</h1>
-  <div v-for="(section, section_index) in demos.sections" :key="section.demoScript" class="collapsible-section demo-section" :class="{ collapsed: active_demo !== section_index }">
-    <h2><button type="button" class="section-header demo-section-title" :aria-expanded="active_demo === section_index" :aria-controls="`demo-panel-${section_index}`" @click="active_demo = active_demo === section_index ? null : section_index"><span class="toggle-icon" aria-hidden="true">▼</span><span>{{ section.title[language] }}</span></button></h2>
-    <div :id="`demo-panel-${section_index}`" v-if="active_demo === section_index" class="section-content demo-content-wrapper">
-      <div class="demo-explanation">{{ section.explanation[language] }}</div>
-      <DemoHost :script_path="section.demoScript" :language="language" :title="section.title[language]" />
+  <template v-if="!active">
+    <h1 class="chapter-title">{{ demos.title[language] }}</h1>
+    <DemoGallery :language="language" :entries="entries"/>
+  </template>
+  <template v-else>
+    <div class="demo-navigation">
+      <a class="demo-back" href="#demos"><ArrowLeft :size="18"/>{{ language === 'en' ? 'All demos' : '全部演示' }}</a>
+      <span>{{ index + 1 }} / {{ entries.length }}</span>
+      <a :href="adjacent(-1)" :aria-label="language === 'en' ? 'Previous demo' : '上一个演示'"><ChevronLeft :size="20"/></a>
+      <a :href="adjacent(1)" :aria-label="language === 'en' ? 'Next demo' : '下一个演示'"><ChevronRight :size="20"/></a>
     </div>
-  </div>
+    <article :key="active.id" class="demo-content-wrapper" ref="panel" tabindex="-1" aria-labelledby="demo-title">
+      <div class="demo-explanation">
+        <span class="eyebrow">{{ active.topic[language] }}</span>
+        <h1 id="demo-title">{{ active.title[language] }}</h1>
+        <p class="demo-hint"><MousePointerClick :size="22"/>{{ active.hint[language] }}</p>
+      </div>
+      <DemoHost :script_path="active.demoScript" :language="language" :title="active.title[language]" />
+      <div class="demo-method">
+        <h2>{{ language === 'en' ? 'How it works' : '演示原理' }}</h2>
+        <p v-for="(paragraph, i) in active.explanation[language].split('\n\n')" :key="i">{{ paragraph }}</p>
+      </div>
+    </article>
+  </template>
 </template>

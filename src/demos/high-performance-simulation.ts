@@ -1,6 +1,7 @@
 import type { DemoOptions, Language } from '../types';
 import { createScope } from './lifecycle';
 import recording from './forest-fire-recording.json';
+import './playground.css';
 import './forest-fire.css';
 
 // Tree artwork and recorded ignition steps come from Forest_Fire_Playing.html.
@@ -94,16 +95,31 @@ const labels = {
     en: {
         title: 'Forest fire replay', terrain: 'Forest fire map', west: 'West · ignition side', east: 'East',
         states: ['Unburnt', 'Burning', 'Burnt'], phases: ['Ignition', 'Fire spreading', 'Fire extinguished'],
-        step: 'Time step', play: 'Play', pause: 'Pause', restart: 'Restart', speed: '4× playback'
+        step: 'Time step', play: 'Play', pause: 'Pause', restart: 'Restart', speed: 'Playback speed'
     },
     zh: {
         title: '森林火灾回放', terrain: '森林火灾分布图', west: '西侧 · 起火点', east: '东侧',
         states: ['未燃', '燃烧中', '已烧尽'], phases: ['起火', '火势蔓延', '火已熄灭'],
-        step: '时间步', play: '播放', pause: '暂停', restart: '重新开始', speed: '4 倍速回放'
+        step: '时间步', play: '播放', pause: '暂停', restart: '重新开始', speed: '播放速度'
     }
 };
 
-// Render each symbol once and reuse it for all 1,250 trees and the legend.
+function treeState(step: number, ignition: number) {
+    return ignition < 0 || step < ignition ? 0 : step - ignition < recording.burn_duration ? 1 : 2;
+}
+
+// The same counts drive the labels, the accessible slider and its stacked area plot.
+const history = Array.from({ length: recording.steps + 1 }, (_, step) => {
+    const counts = [0, 0, 0];
+    for (const [, , ignition] of recording.trees) counts[treeState(step, ignition)]++;
+    return counts;
+});
+function areaPath(layer: number) {
+    const points = history.map((counts, step) => `${step} ${counts.slice(0, layer + 1).reduce((a, b) => a + b)}`);
+    return `M0 0 L${points.join(' ')} L${recording.steps} 0 Z`;
+}
+
+// Render each symbol once and reuse it for all 1,250 trees.
 function makeSymbol(state_id: number, tree_id = 0) {
     const symbol = document.createElement('canvas');
     symbol.width = 96;
@@ -133,36 +149,41 @@ export function createDemo(options: DemoOptions) {
     }
 
     const replay = document.createElement('section');
-    replay.className = 'forest-replay';
-    replay.setAttribute('aria-labelledby', 'forest-title');
+    replay.className = 'lab-tools forest-replay';
     replay.innerHTML = `
-        <header><h3 id="forest-title"></h3><span class="forest-speed"></span></header>
-        <div class="forest-layout">
-            <div class="forest-map"></div>
-            <div class="forest-panel">
-                <dl class="forest-states"></dl>
-                <div class="forest-actions"><button type="button" class="forest-play"></button><button type="button" class="forest-restart"></button></div>
-                <label for="forest-step"><span class="forest-step-label"></span> <output for="forest-step"></output> / ${recording.steps}</label>
-                <input id="forest-step" type="range" min="0" max="${recording.steps}" value="0">
-                <p class="forest-phase"></p>
-            </div>
+        <div class="forest-map"></div>
+        <dl class="forest-states"></dl>
+        <div class="lab-readout"><span class="forest-phase"></span><output aria-live="off" for="forest-step"></output></div>
+        <div class="forest-timeline">
+            <svg aria-hidden="true" viewBox="0 0 ${recording.steps} ${recording.trees.length}" preserveAspectRatio="none">
+                <path d="${areaPath(1)}" fill="var(--burning)" />
+                <path d="${areaPath(0)}" fill="var(--unburnt)" />
+            </svg>
+            <input id="forest-step" type="range" min="0" max="${recording.steps}" value="0">
+        </div>
+        <div class="lab-actions">
+            <button type="button" class="primary lab-play forest-play"></button>
+            <button type="button" class="forest-restart"></button>
+            <select class="forest-speed">
+                <option value="1">1×</option>
+                <option value="2">2×</option>
+                <option value="4" selected>4×</option>
+                <option value="8">8×</option>
+            </select>
         </div>`;
     options.container.append(replay);
     replay.querySelector('.forest-map')!.append(canvas);
     const legend = replay.querySelector('dl')!;
-    const rows = symbols.slice(0, 3).map(symbol => {
+    const rows = labels.en.states.map(() => {
         const row = document.createElement('div');
-        const icon = new Image(30, 35);
-        icon.src = symbol.toDataURL();
-        icon.alt = '';
-        const term = document.createElement('dt');
-        const name = document.createElement('span');
+        const name = document.createElement('dt');
         const count = document.createElement('dd');
-        term.append(icon, name);
-        row.append(term, count);
+        row.append(name, count);
         legend.append(row);
         return { name, count };
     });
+    const speed = replay.querySelector('select')!;
+    const timeline = replay.querySelector<HTMLElement>('.forest-timeline')!;
     const slider = replay.querySelector('input')!;
     const output = replay.querySelector('output')!;
     const play = replay.querySelector<HTMLButtonElement>('.forest-play')!;
@@ -173,30 +194,38 @@ export function createDemo(options: DemoOptions) {
     function drawFrame() {
         const step = slider.valueAsNumber;
         const text = labels[language];
-        const counts = [0, 0, 0];
+        const counts = history[step];
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.drawImage(background, 0, 0);
         context.scale(2, 2);
         // Draw trunks first and flames last so the active fire front remains visible.
         for (const layer of [2, 0, 1]) {
             recording.trees.forEach(([x, y, ignition], index) => {
-                const state = ignition < 0 || step < ignition ? 0 : step - ignition < recording.burn_duration ? 1 : 2;
+                const state = treeState(step, ignition);
                 if (state !== layer) return;
-                counts[state]++;
                 const symbol = symbols[state === 0 && index % 3 !== 0 ? 3 : state];
                 const scale = 0.68 / 3.1;
-                context.drawImage(symbol, 20 + x / recording.area_size * 560 - 48 * scale,
-                    575 - y / recording.area_size * 550 - 67 * scale, symbol.width * scale, symbol.height * scale);
+                const px = 22 + x / recording.area_size * 556;
+                const py = 579 - y / recording.area_size * 530;
+                context.drawImage(symbol, px - 48 * scale, py - 67 * scale, symbol.width * scale, symbol.height * scale);
+                if (step === 0 && ignition === 0) {
+                    context.beginPath();
+                    context.arc(px, py, 17, 0, Math.PI * 2);
+                    context.lineWidth = 4;
+                    context.strokeStyle = '#b94016';
+                    context.stroke();
+                }
             });
         }
         context.fillStyle = '#475d46';
-        context.font = '600 12px system-ui';
+        context.font = '600 21px system-ui';
         context.textAlign = 'left';
-        context.fillText(text.west, 18, 15);
+        context.fillText(text.west, 36, 29);
         context.textAlign = 'right';
-        context.fillText(text.east, 582, 15);
+        context.fillText(text.east, 564, 29);
         rows.forEach((row, index) => { row.count.textContent = counts[index].toLocaleString(language); });
-        output.value = slider.value;
+        output.value = `${text.step} ${step} / ${recording.steps}`;
+        timeline.style.setProperty('--progress', `${100 * step / recording.steps}%`);
         replay.querySelector('.forest-phase')!.textContent = text.phases[step === 0 ? 0 : counts[1] ? 1 : 2];
         slider.setAttribute('aria-valuetext', [text.step + ' ' + step, ...text.states.map((name, i) => name + ' ' + counts[i])].join(', '));
     }
@@ -214,14 +243,14 @@ export function createDemo(options: DemoOptions) {
         slider.stepUp();
         drawFrame();
         if (slider.valueAsNumber === recording.steps) stop();
-        else scope.schedule(advance, 350 / 4);
+        else scope.schedule(advance, 350 / Number(speed.value));
     }
     function translate(next_language: Language) {
         language = next_language;
         const text = labels[language];
-        replay.querySelector('h3')!.textContent = text.title;
-        replay.querySelector('.forest-speed')!.textContent = text.speed;
-        replay.querySelector('.forest-step-label')!.textContent = text.step;
+        replay.setAttribute('aria-label', text.title);
+        speed.setAttribute('aria-label', text.speed);
+        slider.setAttribute('aria-label', text.step);
         canvas.setAttribute('aria-label', text.terrain);
         restart.textContent = text.restart;
         rows.forEach((row, index) => { row.name.textContent = text.states[index]; });
@@ -233,21 +262,13 @@ export function createDemo(options: DemoOptions) {
         if (slider.valueAsNumber === recording.steps) { slider.value = '0'; drawFrame(); }
         playing = true;
         updatePlayback();
-        scope.schedule(advance, 350 / 4);
+        scope.schedule(advance, 350 / Number(speed.value));
     });
     scope.listen(restart, 'click', () => { stop(); slider.value = '0'; drawFrame(); });
     scope.listen(slider, 'input', () => { stop(); drawFrame(); });
-    function pauseWhenHidden() { if (document.hidden) stop(); }
-    document.addEventListener('visibilitychange', pauseWhenHidden);
-    window.addEventListener('beforeprint', stop);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal: scope.signal });
+    window.addEventListener('beforeprint', stop, { signal: scope.signal });
     scope.onLanguageChange(translate);
     translate(language);
-    return {
-        updateLanguage: scope.instance.updateLanguage,
-        dispose() {
-            document.removeEventListener('visibilitychange', pauseWhenHidden);
-            window.removeEventListener('beforeprint', stop);
-            scope.instance.dispose();
-        }
-    };
+    return scope.instance;
 }

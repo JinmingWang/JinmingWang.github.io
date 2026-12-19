@@ -6,7 +6,8 @@ export function createScope(options: DemoOptions) {
     const abort_controller = new AbortController();
     const language_callbacks = new Set<(language: Language) => void>();
     const timer_ids = new Set<number>();
-    const cleanups: (() => void)[] = [];
+    const cleanups = new Set<() => void>();
+    const signal = abort_controller.signal;
     const canvas = options.container.querySelector('canvas');
     if (!canvas)
         throw new Error('Missing demo canvas');
@@ -38,16 +39,21 @@ export function createScope(options: DemoOptions) {
             reportError();
         }
     }
-    function loadImage(path: string, receive: (image: HTMLImageElement) => void) {
+    function loadImage(path: string, receive: (image: HTMLImageElement) => void, onError = reportError) {
         const image = new Image();
         image.onload = () => {
             if (!is_disposed)
                 receive(image);
         };
-        image.onerror = reportError;
+        image.onerror = onError;
         image.src = `/${path}`;
-        function cancelImage() { image.onload = null; image.onerror = null; image.removeAttribute('src'); }
-        cleanups.push(cancelImage);
+        function cancelImage() {
+            image.onload = null;
+            image.onerror = null;
+            image.removeAttribute('src');
+            cleanups.delete(cancelImage);
+        }
+        cleanups.add(cancelImage);
         return cancelImage;
     }
     function schedule(callback: () => void, delay: number) {
@@ -61,6 +67,20 @@ export function createScope(options: DemoOptions) {
         timer_ids.add(timer_id);
     }
     function clearTimers() { timer_ids.forEach((timer_id) => window.clearTimeout(timer_id)); timer_ids.clear(); }
+    // Each animation owns at most one pending frame. Closing the demo also stops playback.
+    function animationFrame() {
+        let frame_id: number | undefined;
+        function cancel() {
+            if (frame_id !== undefined) window.cancelAnimationFrame(frame_id);
+            frame_id = undefined;
+        }
+        cleanups.add(cancel);
+        function request(callback: FrameRequestCallback) {
+            cancel();
+            if (!is_disposed) frame_id = window.requestAnimationFrame(callback);
+        }
+        return { request, cancel };
+    }
     const instance: DemoInstance = {
         updateLanguage(next_language) {
             if (is_disposed)
@@ -79,5 +99,5 @@ export function createScope(options: DemoOptions) {
             options.container.replaceChildren();
         }
     };
-    return { canvas, canvas_context, getElement, listen, getCurrentLanguage, onLanguageChange, loadJson, loadImage, reportError, schedule, clearTimers, instance };
+    return { canvas, canvas_context, getElement, listen, getCurrentLanguage, onLanguageChange, loadJson, loadImage, reportError, schedule, clearTimers, animationFrame, signal, instance };
 }

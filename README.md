@@ -1,6 +1,6 @@
 # Jinming Wang's personal website
 
-A Vue 3 + TypeScript website built with Vite and hosted on GitHub Pages. The dark theme, English/Chinese content, publications, and six interactive demonstrations are available. Notes and blogging are not part of this migration.
+A bilingual Vue 3 + TypeScript portfolio built with Vite for GitHub Pages. The header switches between English and Chinese and offers five themes. Code is the default. Retro terminal, Neon pop, Paper and Pixel arcade change the type, colour palette and illustration. The browser remembers the theme in `jw-theme` when local storage is available.
 
 ## Local development
 
@@ -27,17 +27,37 @@ Tests cover both languages, navigation, content/assets, keyboard controls, mobil
 
 ## Editing content
 
-- Edit the existing JSON files in `content/`. Their bilingual fields and existing keys are unchanged, and they are imported and type-checked at build time. `skills.json` remains archived content and is not a displayed chapter.
+- Edit bilingual JSON in `content/`. The build checks it against `src/types.ts`. The homepage reads the greeting, role, affiliation, paragraphs and research topics from `about.json`. Education and work entries in `experiences.json` use `institution | dates` in each language. `skills.json` remains archived.
 - Add publication entries to `content/publications.json`, including the English/Chinese title, metadata, abstract, DOI URL, and image path.
 - Put profile and publication images in `public/content/`. For example, `public/content/TrajWeaver.png` is published as `/content/TrajWeaver.png`; its JSON image value remains `content/TrajWeaver.png`.
 - Demo assets live in `public/demos/`. The urban demo uses 96 pre-rendered 350×350 WebP images under `public/demos/urban/` (32 samples × 3 modes), loading only the selected view. Labels remain bilingual and are drawn at runtime. The raw batch JSON is no longer deployed.
 - To regenerate urban images, run `npm run render:urban` after installing Playwright Chromium. The renderer preserves the original coordinate mapping, line colours, and nodes, encoding WebP at quality 0.75. Its compressed source dataset is `data/batch_data.json.gz`; the browser never downloads this archive. When updating the dataset with the offline conversion script, gzip its JSON into that archive, regenerate the images, and rebuild. Normal builds use the committed images and do not need to render them again.
-- Demo implementations live in `src/demos/`. The existing `demoScript` content keys map to lazy TypeScript imports in the demo host; they no longer refer to published script files.
-- Shared styling is in `src/style.css`; the site UI is composed of Vue components. Use lower camelCase for functions/methods, UpperCamelCase for classes/components/types, and snake_case for variables. Existing external data keys retain their original names.
+- Each entry in `content/demos.json` supplies a stable URL id, topic, title, instructions and explanation. The `demoScript` key maps to a lazy import in `src/components/DemoHost.vue`. Gallery illustrations live in `DemoArt.vue`. The homepage selects three by id in `AboutMe.vue`.
+- Theme tokens are in `src/themes.css`, shared controls and navigation in `src/style.css`, and chapter styles in `src/components/`. Fonts and icons ship with the site. See `public/THIRD_PARTY_NOTICES.txt`. Use lower camelCase for functions/methods, UpperCamelCase for classes/components/types, and snake_case for variables.
 
 The initial language follows the existing timezone-based rule, with an English default. Manual language changes apply for the current page session. Hash URLs such as `/#publications` support direct linking, refresh, and back/forward navigation. Unknown hashes display About Me.
 
-A demo starts when expanded and is disposed when collapsed or when leaving Demos. Reopening starts a fresh instance. Switching languages updates the active demo without resetting its state. Timers and event listeners are cleaned up, fetches are aborted, and stale image/loading callbacks are ignored. Asset errors appear inline; close and reopen the demo to retry.
+## Interactive demos
+
+The gallery at `/#demos` loads only the selected experiment. Previous and next switch demos. Escape returns to the gallery. Switching languages or themes preserves the running experiment. Leaving a demo disposes its timers, animation frames, event listeners and pending requests. Reopen it to start fresh or retry after an asset error.
+
+- `/#demos/classification` fits a logistic regression boundary to the editable samples. The displayed score is the number classified correctly on the training set.
+- `/#demos/diffusion` mixes RGB values, two spiral arms of 2D points, a waveform or a synthetic urban trajectory with Gaussian noise. Each example keeps a fixed noise draw. Switching examples pauses at the same timestep. Only RGB mode acts on pixels. The other modes perturb amplitudes or coordinates before rendering. Press and hold to compare with the clean data. Both playback directions use the known source and noise, without a learned denoiser.
+- `/#demos/urban` compares traces, walks and graphs. The 2× lens magnifies the displayed sample.
+- `/#demos/mnist` draws continuous paths, normalizes their bounds and centres the ink in a 28 × 28 input. The preview shows the pixels sent to the local CNN.
+- `/#demos/flight` trains a continuous thrust controller from scratch in the browser. The beacon changes speed along an ellipse and follows a second figure-eight route. Every 30 simulation ticks the cross-entropy method evaluates 24 policies on both routes with randomized starting phases. The top four guide the next batch, with their influence growing as training progresses. Tracking is the percentage of time inside the beacon radius on two fixed eight-second evaluation flights, independent of the selected preview route and manual inputs. Scores typically settle around 20 seconds. All 44 batches finish after 22 seconds at 60 simulation ticks per second in a foreground tab. The probe keeps flying with the final policy.
+- `/#demos/forest` replays the recorded fire across 1,250 trees. Drag the stacked area chart or choose a playback speed.
+
+### Reproduce the MNIST model
+
+The committed weights suffice for builds and tests. To retrain locally, use PyTorch 2.5 on CPU and the uncompressed MNIST IDX files. The training script reads only the 60,000 training examples. Evaluation uses the exported model and the site's TypeScript inference code on the 10,000 test images.
+
+```sh
+python scripts/mnist-train.py /path/to/MNIST/raw public/demos/model.json
+node scripts/mnist-evaluate.mjs /path/to/MNIST/raw
+```
+
+On the standard test images the previous MLP scored 9,465/10,000 and the shipped CNN scored 9,937/10,000. Browser drawing accuracy depends on the strokes and preprocessing. The separate Playwright checks in `tests/mnist.spec.ts` replay sparse, off-centre and multi-stroke examples.
 
 ## Publishing to GitHub Pages
 

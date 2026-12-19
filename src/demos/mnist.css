@@ -1,0 +1,108 @@
+.mnist-pad {
+    position: relative;
+    --marker: color-mix(in srgb, var(--accent) 62%, white);
+    background:
+        radial-gradient(circle, #9bb7e33d .9px, transparent 1px) center / 6.25% 6.25%,
+        radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 10%, #111a28), #0b1422);
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px #98c9ed33;
+    isolation: isolate;
+}
+.mnist-pad::before {
+    content: "";
+    position: absolute;
+    inset: 8%;
+    z-index: -1;
+    border: 2px solid var(--marker);
+    mask: linear-gradient(black, black) left top, linear-gradient(black, black) right top,
+          linear-gradient(black, black) left bottom, linear-gradient(black, black) right bottom;
+    mask-size: 16px 16px;
+    mask-repeat: no-repeat;
+    opacity: .6;
+}
+.mnist .mnist-pad .demo-canvas {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: none;
+    border: 0;
+    background: transparent;
+    cursor: crosshair;
+}
+.mnist-prompt {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: .8rem;
+    color: #daebff;
+    pointer-events: none;
+}
+.mnist-prompt svg { width: 33%; }
+.mnist-prompt path {
+    fill: none;
+    stroke: var(--marker);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 10;
+    stroke-dasharray: 1;
+    animation: mnist-ink 1.4s ease-in-out;
+}
+.mnist-pad.has-ink .mnist-prompt { display: none; }
+.mnist .lab-actions { display: grid; grid-template-columns: repeat(2, 1fr); }
+#mnist-results {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .35rem .875rem;
+    align-items: center;
+    line-height: 1.15;
+    font-size: .875rem;
+}
+#mnist-results:empty { display: none; }
+.mnist-pad.has-ink ~ #mnist-results { display: grid; min-height: 4.75rem; }
+#mnist-results img {
+    grid-row: span 2;
+    image-rendering: pixelated;
+    border-radius: calc(var(--radius) / 2);
+}
+.mnist-answer {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .35rem;
+    color: var(--muted);
+}
+.mnist-answer b, .mnist-answer strong { font: 600 .925rem var(--mono); color: var(--accent); }
+.mnist-answer b { font-size: 1.3rem; }
+.mnist-bars {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: .25rem;
+    color: var(--muted);
+    text-align: center;
+    font: .75rem var(--mono);
+}
+.mnist-bars i {
+    display: block;
+    height: 1.65rem;
+    margin-bottom: .2rem;
+    background: var(--soft);
+    border-radius: 2px;
+    overflow: hidden;
+}
+.mnist-bars i::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--secondary);
+    transform-origin: bottom;
+    transform: scaleY(var(--score));
+    animation: mnist-probability .38s ease-out;
+}
+.mnist-bars .mnist-best { color: var(--accent); font-weight: 700; }
+.mnist-best i::before { background: currentColor; }
+@keyframes mnist-ink { from { stroke-dashoffset: 1; } }
+@keyframes mnist-probability { from { transform: scaleY(0); } }

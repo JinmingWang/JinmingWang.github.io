@@ -1,182 +1,163 @@
-import type { DemoOptions, DemoInstance } from '../types';
+import type { DemoOptions, Language } from '../types';
 import { createScope } from './lifecycle';
-// Generative AI Diffusion Demo
-export function createDemo(options: DemoOptions): DemoInstance {
+import { enableInspection } from './playground';
+import { imageSample, modes, plotSample, type Mode, type Sample } from './diffusion-data';
+import './diffusion.css';
+
+const labels = {
+    en: {
+        data: 'Data type', image: 'Image', points: '2D points', signal: 'Signal', trajectory: 'Trajectory',
+        denoise: 'Denoise', add: 'Add noise', pause: 'Pause', reset: 'Reset', time: 'Diffusion timestep',
+        hold: 'Hold to see original', original: 'Original data', clean: 'Clean', noise: 'Noise',
+        loading: 'Loading image…', failed: 'Image unavailable. Try another data type, then select Image again to retry.',
+        samples: { image: 'RGB image · 350 × 350', points: 'Two spirals · 1,200 points',
+            signal: 'Waveform · 160 samples', trajectory: 'Simulated route · 32 positions' },
+    },
+    zh: {
+        data: '数据类型', image: '图像', points: '二维点', signal: '信号', trajectory: '轨迹',
+        denoise: '播放去噪', add: '播放加噪', pause: '暂停', reset: '重置', time: '扩散时间步',
+        hold: '按住对照原始数据', original: '原始数据', clean: '原始', noise: '噪声',
+        loading: '图像加载中…', failed: '图像演示加载失败。可先体验其他类型，再切回图像重试。',
+        samples: { image: 'RGB 图像 · 350 × 350', points: '双螺旋 · 1,200 个点',
+            signal: '波形 · 160 个采样值', trajectory: '模拟路线 · 32 个位置' },
+    },
+};
+const max_t = 500;
+const duration = 6500;
+type Direction = -1 | 0 | 1;
+
+export function createDemo(options: DemoOptions) {
     const scope = createScope(options);
-    const { canvas, canvas_context: ctx, getCurrentLanguage, onLanguageChange } = scope;
-    const width = canvas.width = 350;
-    const height = canvas.height = 350;
-    let original_image_data: ImageData | null = null;
-    let current_t = 500;
-    const max_t = 500;
-    // Load the seed image
-    scope.loadImage('demos/SEED.JPG', (image) => {
-        ctx.drawImage(image, 0, 0, width, height);
-        original_image_data = ctx.getImageData(0, 0, width, height);
-        updateDiffusion(current_t);
-    });
-    // Update diffusion based on timestep t
-    function updateDiffusion(t: number) {
-        current_t = t;
-        updateSliderDisplay(t);
-        if (!original_image_data)
-            return;
-        // Calculate noise level (0 to 1)
-        const noise_level = t / max_t;
-        // Use a beta schedule for more realistic diffusion
-        // This makes early steps have less noise and later steps have more
-        const alpha = 1 - (noise_level * noise_level); // quadratic schedule
-        const sqrt_alpha = Math.sqrt(alpha);
-        const sqrt_one_minus_alpha = Math.sqrt(1 - alpha);
-        // Clone original image data
-        const noisy_data = ctx.createImageData(width, height);
-        const original = original_image_data.data;
-        const noisy = noisy_data.data;
-        // Add Gaussian noise to each pixel
-        for (let i = 0; i < original.length; i += 4) {
-            // Generate Gaussian noise using Box-Muller transform
-            const noise1 = gaussianRandom();
-            const noise2 = gaussianRandom();
-            const noise3 = gaussianRandom();
-            // Apply diffusion formula: x_t = sqrt(alpha_t) * x_0 + sqrt(1 - alpha_t) * noise
-            noisy[i] = clamp(sqrt_alpha * original[i] + sqrt_one_minus_alpha * noise1 * 128); // R
-            noisy[i + 1] = clamp(sqrt_alpha * original[i + 1] + sqrt_one_minus_alpha * noise2 * 128); // G
-            noisy[i + 2] = clamp(sqrt_alpha * original[i + 2] + sqrt_one_minus_alpha * noise3 * 128); // B
-            noisy[i + 3] = 255; // Alpha
+    const { canvas, canvas_context: ctx, listen } = scope;
+    const frame = scope.animationFrame();
+    const tools = document.createElement('div');
+    tools.className = 'lab-tools diffusion';
+    tools.innerHTML = `
+        <div class="lab-mode" role="group">${modes.map(() => '<button type="button"></button>').join('')}</div>
+        <div class="diffusion-image"><span class="diffusion-status" hidden></span></div>
+        <div class="lab-readout"><span></span><output aria-live="off" id="diffusion-t-display" for="diffusion-step"></output></div>
+        <div class="diffusion-timeline">
+            <span></span>
+            <input type="range" id="diffusion-step" min="0" max="${max_t}" value="${max_t}">
+            <span></span>
+        </div>
+        <div class="lab-actions">
+            <button type="button" class="primary lab-play"></button>
+            <button type="button" class="lab-play"></button>
+            <button type="button"></button>
+        </div>`;
+    const image_area = tools.querySelector('.diffusion-image')!;
+    image_area.prepend(canvas);
+    options.container.append(tools);
+    const picker = tools.querySelector('.lab-mode')!;
+    const buttons = picker.querySelectorAll('button');
+    const status = tools.querySelector<HTMLElement>('.diffusion-status')!;
+    const slider = tools.querySelector('input')!;
+    const output = tools.querySelector('output')!;
+    const hint = tools.querySelector('.lab-readout span')!;
+    const [denoise, add, reset] = tools.querySelectorAll<HTMLButtonElement>('.lab-actions button');
+    const [clean, noise] = tools.querySelectorAll('.diffusion-timeline span');
+    const samples = new Map<Mode, Sample>();
+    let mode: Mode = 'image';
+    let direction: Direction = 0;
+    let comparing = false;
+    let loading = false;
+
+    function draw(t: number) {
+        slider.valueAsNumber = t;
+        output.value = `t = ${t}`;
+        image_area.classList.toggle('preview', t >= max_t * .8);
+        const sigma = t / max_t;
+        samples.get(mode)?.paint(ctx, Math.sqrt(1 - sigma ** 2), sigma);
+    }
+    function translate(language: Language) {
+        const text = labels[language];
+        picker.setAttribute('aria-label', text.data);
+        buttons.forEach((button, i) => {
+            button.textContent = text[modes[i]];
+            button.setAttribute('aria-pressed', String(modes[i] === mode));
+        });
+        denoise.textContent = direction === -1 ? text.pause : text.denoise;
+        add.textContent = direction === 1 ? text.pause : text.add;
+        denoise.setAttribute('aria-pressed', String(direction === -1));
+        add.setAttribute('aria-pressed', String(direction === 1));
+        reset.textContent = text.reset;
+        slider.setAttribute('aria-label', text.time);
+        canvas.setAttribute('aria-label', text.samples[mode] + ' · ' + text.hold);
+        hint.textContent = comparing ? text.original : text.samples[mode];
+        clean.textContent = text.clean;
+        noise.textContent = text.noise;
+        status.textContent = loading ? text.loading : text.failed;
+    }
+    function pause() {
+        frame.cancel();
+        direction = 0;
+        translate(scope.getCurrentLanguage());
+    }
+    function start(next: -1 | 1) {
+        if (direction === next) { pause(); return; }
+        frame.cancel();
+        direction = next;
+        const end = next === 1 ? max_t : 0;
+        if (slider.valueAsNumber === end) draw(max_t - end);
+        translate(scope.getCurrentLanguage());
+        const initial_t = slider.valueAsNumber;
+        const start_time = performance.now();
+        function tick(time: number) {
+            const delta = Math.floor(max_t * Math.max(0, time - start_time) / duration);
+            const t = Math.min(max_t, Math.max(0, initial_t + next * delta));
+            if (t !== slider.valueAsNumber) draw(t);
+            if (t === end) pause();
+            else frame.request(tick);
         }
-        // Draw the noisy image
-        ctx.putImageData(noisy_data, 0, 0);
-        // Update slider value display
-        updateSliderDisplay(t);
+        frame.request(tick);
     }
-    // Generate Gaussian random number (mean=0, std=1)
-    function gaussianRandom() {
-        let u = 0, v = 0;
-        while (u === 0)
-            u = Math.random(); // Converting [0,1) to (0,1)
-        while (v === 0)
-            v = Math.random();
-        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-    }
-    // Clamp value to 0-255 range
-    function clamp(value: number) {
-        return Math.max(0, Math.min(255, Math.round(value)));
-    }
-    // Update slider value display
-    function updateSliderDisplay(t: number) {
-        const display = scope.getElement('diffusion-t-display');
-        if (display) {
-            display.textContent = `t = ${t}`;
+    function showSample() {
+        const sample = samples.get(mode);
+        image_area.querySelector('img')?.remove();
+        denoise.disabled = add.disabled = reset.disabled = slider.disabled = !sample;
+        status.hidden = !!sample;
+        status.setAttribute('role', loading || sample ? 'status' : 'alert');
+        if (sample) {
+            canvas.width = canvas.height = sample.size;
+            sample.original.alt = '';
+            image_area.append(sample.original);
+        } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
+        draw(slider.valueAsNumber);
+        translate(scope.getCurrentLanguage());
     }
-    // Create slider control
-    const container = options.container;
-    const controls_container = document.createElement('div');
-    controls_container.style.marginTop = '15px';
-    controls_container.style.width = '100%';
-    controls_container.style.display = 'flex';
-    controls_container.style.flexDirection = 'column';
-    controls_container.style.alignItems = 'center';
-    controls_container.style.gap = '10px';
-    // Time step display
-    const display_div = document.createElement('div');
-    display_div.id = 'diffusion-t-display';
-    display_div.style.fontFamily = 'Consolas, monospace';
-    display_div.style.fontSize = '16px';
-    display_div.style.color = '#d4d4d4';
-    display_div.style.fontWeight = 'bold';
-    display_div.textContent = 't = 500';
-    // Slider container
-    const slider_container = document.createElement('div');
-    slider_container.style.width = '90%';
-    slider_container.style.display = 'flex';
-    slider_container.style.alignItems = 'center';
-    slider_container.style.gap = '10px';
-    // Min label
-    const min_label = document.createElement('span');
-    min_label.textContent = '0';
-    min_label.style.fontFamily = 'Consolas, monospace';
-    min_label.style.fontSize = '14px';
-    min_label.style.color = '#858585';
-    min_label.style.minWidth = '30px';
-    // Slider
-    const slider = document.createElement('input');
-    slider.type = 'range';
-    slider.setAttribute('aria-label', 'Diffusion timestep');
-    slider.min = '0';
-    slider.max = max_t.toString();
-    slider.value = '500';
-    slider.style.flex = '1';
-    slider.style.cursor = 'pointer';
-    slider.style.height = '6px';
-    slider.style.background = '#4ec9b0';
-    slider.style.outline = 'none';
-    slider.style.borderRadius = '3px';
-    // Max label
-    const max_label = document.createElement('span');
-    max_label.textContent = '500';
-    max_label.style.fontFamily = 'Consolas, monospace';
-    max_label.style.fontSize = '14px';
-    max_label.style.color = '#858585';
-    max_label.style.minWidth = '30px';
-    max_label.style.textAlign = 'right';
-    // Slider event
-    scope.listen(slider, 'input', (e) => {
-        const t = parseInt(slider.value);
-        updateDiffusion(t);
+    function selectMode(next: Mode) {
+        pause();
+        mode = next;
+        if (next !== 'image' && !samples.has(next)) samples.set(next, plotSample(next));
+        if (next === 'image' && !samples.has(next) && !loading) {
+            loading = true;
+            scope.loadImage('demos/SEED.JPG', image => {
+                loading = false;
+                samples.set('image', imageSample(image));
+                if (mode === 'image') showSample();
+            }, () => {
+                loading = false;
+                if (mode === 'image') showSample();
+            });
+        }
+        showSample();
+    }
+    enableInspection(scope, position => {
+        if (comparing === Boolean(position)) return;
+        comparing = Boolean(position);
+        image_area.classList.toggle('comparing', comparing);
+        translate(scope.getCurrentLanguage());
     });
-    // Assemble controls
-    slider_container.appendChild(min_label);
-    slider_container.appendChild(slider);
-    slider_container.appendChild(max_label);
-    controls_container.appendChild(display_div);
-    controls_container.appendChild(slider_container);
-    // Add reset button
-    let button_container = scope.getElement('diffusion-button-container');
-    let reset_button: HTMLButtonElement;
-    if (!button_container) {
-        button_container = document.createElement('div');
-        button_container.id = 'diffusion-button-container';
-        button_container.style.marginTop = '5px';
-        reset_button = document.createElement('button');
-        reset_button.setAttribute('data-en', 'Reset');
-        reset_button.setAttribute('data-zh', '重置');
-        // Set initial text based on current language
-        const lang = getCurrentLanguage();
-        reset_button.textContent = lang === 'zh' ? '重置' : 'Reset';
-        reset_button.style.padding = '8px 25px';
-        reset_button.style.fontSize = '14px';
-        reset_button.style.backgroundColor = '#569cd6';
-        reset_button.style.color = '#ffffff';
-        reset_button.style.border = 'none';
-        reset_button.style.borderRadius = '5px';
-        reset_button.style.cursor = 'pointer';
-        reset_button.style.fontFamily = 'Consolas, monospace';
-        reset_button.style.transition = 'background-color 0.3s';
-        scope.listen(reset_button, 'mouseenter', () => {
-            reset_button.style.backgroundColor = '#4a8bc2';
-        });
-        scope.listen(reset_button, 'mouseleave', () => {
-            reset_button.style.backgroundColor = '#569cd6';
-        });
-        scope.listen(reset_button, 'click', () => {
-            slider.value = '500';
-            updateDiffusion(500);
-        });
-        button_container.appendChild(reset_button);
-        controls_container.appendChild(button_container);
-    }
-    else {
-        reset_button = button_container.querySelector('button')!;
-    }
-    // Only append controlsContainer if not already in DOM
-    if (!scope.getElement('diffusion-controls-container')) {
-        controls_container.id = 'diffusion-controls-container';
-        container.appendChild(controls_container);
-    }
-    onLanguageChange((new_lang) => {
-        reset_button.textContent = new_lang === 'zh' ? '重置' : 'Reset';
-        slider.setAttribute('aria-label', new_lang === 'zh' ? '扩散时间步' : 'Diffusion timestep');
-    });
+    buttons.forEach((button, i) => listen(button, 'click', () => selectMode(modes[i])));
+    listen(denoise, 'click', () => start(-1));
+    listen(add, 'click', () => start(1));
+    listen(slider, 'input', () => { pause(); draw(slider.valueAsNumber); });
+    listen(reset, 'click', () => { pause(); draw(max_t); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, { signal: scope.signal });
+    scope.onLanguageChange(translate);
+    selectMode('image');
     return scope.instance;
 }

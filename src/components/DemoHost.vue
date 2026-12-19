@@ -12,7 +12,7 @@ const demo_loaders: Record<string, () => Promise<DemoModule>> = {
   'demos/generative-ai-diffusion.js': () => import('../demos/generative-ai-diffusion'),
   'demos/urban-computing.js': () => import('../demos/urban-computing'),
   'demos/computer-vision-mnist.js': () => import('../demos/computer-vision-mnist'),
-  'demos/reinforcement-learning-gridworld.js': () => import('../demos/reinforcement-learning-gridworld')
+  'demos/reinforcement-learning-flight.js': () => import('../demos/reinforcement-learning-flight')
 };
 onMounted(async () => {
   try {

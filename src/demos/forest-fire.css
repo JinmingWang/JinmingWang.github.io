@@ -1,37 +1,71 @@
 .forest-replay {
-    width: 100%;
-    container-type: inline-size;
+    --unburnt: #459b75;
+    --burning: #f88141;
+    --burnt: #958579;
 }
-.forest-replay header, .forest-states > div, .forest-states dt, .forest-actions {
-    display: flex;
-    align-items: center;
-    gap: .6rem;
-}
-.forest-replay header, .forest-states > div { justify-content: space-between; }
-.forest-replay header { margin-bottom: .75rem; }
-.forest-replay h3 { color: var(--text-heading); font-size: 1.15rem; }
-.forest-speed, .forest-phase { color: var(--accent-green); font-size: .875rem; }
-.forest-layout {
+.forest-states {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: .75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    text-align: center;
 }
-.forest-map canvas { width: 100%; touch-action: auto; }
-.forest-states { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1.25rem; }
-.forest-states dt { flex-direction: column; gap: 0; font-size: .875rem; }
-.forest-states > div { flex-direction: column; gap: 0; border-bottom: 1px solid var(--border-color); padding: .3rem 0; }
-.forest-states dd, .forest-panel output { font-variant-numeric: tabular-nums; }
-.forest-states dd { color: var(--text-heading); font-weight: bold; }
-.forest-states > div:nth-child(2) dd { color: var(--accent-orange); }
-.forest-actions { flex-wrap: wrap; margin-bottom: 1rem; }
-.forest-actions button {
-    cursor: pointer;
-    padding: .5rem .85rem;
-    border: 1px solid var(--border-color);
-    border-radius: .35rem;
-    background: var(--bg-tertiary);
-    color: var(--text-heading);
+.forest-states > div + div { border-left: 1px solid var(--border); }
+.forest-states dt { color: var(--muted); font-size: .8rem; }
+.forest-states dt::before {
+    content: '';
+    display: inline-block;
+    margin-right: .35rem;
+    vertical-align: .05em;
+    width: .6em;
+    height: .6em;
+    border-radius: 50%;
+    background: var(--unburnt);
+}
+.forest-states div:nth-child(2) dt::before { background: var(--burning); }
+.forest-states div:nth-child(3) dt::before { background: var(--burnt); }
+.forest-states dd {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--text);
+    margin: .1rem 0 0;
+}
+.forest-timeline { position: relative; }
+.forest-timeline svg {
+    display: block;
+    width: 100%;
+    height: 2.5rem;
+    border-radius: min(var(--radius), 6px);
+    background: var(--burnt);
+}
+.forest-timeline::after {
+    content: '';
+    position: absolute;
+    top: -.15rem;
+    bottom: -.15rem;
+    left: var(--progress);
+    transform: translateX(-50%);
+    width: 4px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px #172433b0, 0 1px 5px #13233350;
+    background: #fff;
+    pointer-events: none;
+}
+.forest-timeline:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.forest-replay .forest-timeline input[type="range"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    height: 100%;
+}
+.forest-speed {
+    align-self: stretch;
     font: inherit;
+    padding-inline: .4rem;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
 }
-.forest-actions .forest-play { color: var(--bg-primary); background: var(--accent-green); }
-.forest-panel input { display: block; width: 100%; margin: .5rem 0; accent-color: var(--accent-green); }

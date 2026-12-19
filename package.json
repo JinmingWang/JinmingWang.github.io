@@ -15,6 +15,11 @@
     "render:urban": "node scripts/render-urban.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/pixelify-sans": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@lucide/vue": "^1.94.0",
     "vue": "^3.5.44"
   },
   "devDependencies": {
